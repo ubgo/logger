@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	logger "github.com/ubgo/logger"
+	"go.opentelemetry.io/otel/attribute"
 	otellog "go.opentelemetry.io/otel/log"
 	"go.opentelemetry.io/otel/log/global"
 )
@@ -43,7 +44,7 @@ func (s *Sink) Emit(r *logger.Record) error {
 	rec.SetTimestamp(r.Time)
 	rec.SetSeverity(severity(r.Level))
 	rec.SetSeverityText(r.Level.String())
-	rec.SetBody(otellog.StringValue(r.Message))
+	rec.SetBody(attribute.StringValue(r.Message))
 	for _, f := range r.Fields {
 		rec.AddAttributes(toKV(f))
 	}
@@ -61,23 +62,20 @@ func (s *Sink) Sync() error { return nil }
 // Close implements logger.Sink.
 func (s *Sink) Close() error { return nil }
 
-// toKV maps a ubgo Field to an OTEL KeyValue. ubgo's accessors are
-// unexported, so non-string scalars round-trip via the String() of an
-// otellog value built from the public field — kept simple and lossless for
-// the common types through fmt for composites.
-func toKV(f logger.Field) otellog.KeyValue {
-	// Re-render via a tiny logfmt-ish path using the public API surface.
-	// For composites we fall back to fmt; scalars stay typed.
+// toKV maps a ubgo Field to an OTEL attribute.KeyValue, the type the OTEL
+// log API uses for record attributes since otel/log v0.21.0 (OpenTelemetry Go
+// v1.45.0). Scalars stay typed; composites fall back to their fmt rendering.
+func toKV(f logger.Field) attribute.KeyValue {
 	switch v := f.Value().(type) {
 	case string:
-		return otellog.String(f.Key, v)
+		return attribute.String(f.Key, v)
 	case bool:
-		return otellog.Bool(f.Key, v)
+		return attribute.Bool(f.Key, v)
 	case int64:
-		return otellog.Int64(f.Key, v)
+		return attribute.Int64(f.Key, v)
 	case float64:
-		return otellog.Float64(f.Key, v)
+		return attribute.Float64(f.Key, v)
 	default:
-		return otellog.String(f.Key, fmt.Sprint(v))
+		return attribute.String(f.Key, fmt.Sprint(v))
 	}
 }

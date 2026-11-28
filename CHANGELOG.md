@@ -14,6 +14,19 @@ slogtest-conformant, all four plan phases landed. See sections below.
 
 ### Fixed
 
+- **`contrib/otel` builds against current OpenTelemetry Go (v1.45.0 through
+  v1.47.0, where the Logs API became stable).** OpenTelemetry Go v1.45.0
+  (`go.opentelemetry.io/otel/log` v0.21.0) removed `log.Value`,
+  `log.KeyValue` and their constructors in favour of `attribute.Value` and
+  `attribute.KeyValue` (upstream #8490), so the adapter failed to compile
+  (`undefined: otellog.StringValue`, `undefined: otellog.KeyValue`, ...) in
+  any build that also pulled a newer OpenTelemetry. The bridge now builds
+  log bodies and attributes with `go.opentelemetry.io/otel/attribute`.
+  **New minimum: OpenTelemetry Go v1.45.0 / `go.opentelemetry.io/otel/log`
+  v0.21.0.** v1.44.0 and older can no longer be used with this adapter:
+  the old and new log APIs take different value types, so no single source
+  compiles against both. No change to the adapter's own API.
+
 - **Data race in `ConfigWatcher`**: `OnReload` set the callback while the
   watcher goroutine read it. `onReload` is now mutex-guarded. Found by
   the new coverage suite under `-race`.
