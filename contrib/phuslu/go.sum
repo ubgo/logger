@@ -1,2 +1,4 @@
 github.com/phuslu/log v1.0.124 h1:jQMyco4WVPW+0gf6R0cdgtsnFu86z1MbcJv+oWuAXIA=
 github.com/phuslu/log v1.0.124/go.mod h1:F8osGJADo5qLK/0F88djWwdyoZZ9xDJQL1HYRHFEkS0=
+github.com/ubgo/logger v0.1.0 h1:IqQTOnqu1ovPTdBX/QH+iCvjqWfl4RSNBXlWvKtCXyQ=
+github.com/ubgo/logger v0.1.0/go.mod h1:t7UCzDjawZXDETw65xoGLQ5TlaupNlZZhYX4tB9xhy4=

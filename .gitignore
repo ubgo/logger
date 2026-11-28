@@ -2,3 +2,7 @@ cover.out
 *.test
 /example/example
 coverage.out
+
+# local multi-module development
+go.work
+go.work.sum
