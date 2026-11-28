@@ -10,6 +10,12 @@ Emit `ubgo/logger` records through the OpenTelemetry Logs SDK so your logs land 
 go get github.com/ubgo/logger/contrib/otel
 ```
 
+### Supported OpenTelemetry versions
+
+OpenTelemetry Go **v1.45.0 or newer** (`go.opentelemetry.io/otel/log` v0.21.0 or newer), tested on v1.45.0, v1.46.0 and v1.47.0 (the first stable Logs API release, `go.opentelemetry.io/otel/log` v1.47.0).
+
+v1.45.0 replaced the log API's own `log.Value` / `log.KeyValue` with `attribute.Value` / `attribute.KeyValue`. The adapter uses the new types, so it does not build with v1.44.0 or older; if you must stay there, use an earlier release of this adapter.
+
 ## Usage
 
 ### 1. Ship logs to an OTLP collector
@@ -45,6 +51,6 @@ core := logger.New(
 
 ## How it works
 
-`Sink.Emit` builds an `otel/log.Record` (timestamp, severity, body, attributes) and calls `Logger.Emit(ctx, rec)`; the OTEL SDK's processor attaches trace context from `ctx`. Flushing is owned by the SDK's batch processor.
+`Sink.Emit` builds an `otel/log.Record` (timestamp, severity, a string body and typed `attribute.KeyValue` attributes: strings, bools, int64 and float64 stay typed, other values are rendered with `fmt`) and calls `Logger.Emit(ctx, rec)`; the OTEL SDK's processor attaches trace context from `ctx`. Flushing is owned by the SDK's batch processor.
 
 [← Back to ubgo/logger](https://github.com/ubgo/logger)

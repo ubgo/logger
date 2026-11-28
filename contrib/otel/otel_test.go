@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	logger "github.com/ubgo/logger"
+	"go.opentelemetry.io/otel/attribute"
 	otellog "go.opentelemetry.io/otel/log"
 	"go.opentelemetry.io/otel/log/embedded"
 	"go.opentelemetry.io/otel/trace"
@@ -49,6 +50,40 @@ func TestOtelSinkEmitsAllLevels(t *testing.T) {
 	}
 	if rec.recs[2].AttributesLen() != 4 {
 		t.Fatalf("attrs = %d, want 4", rec.recs[2].AttributesLen())
+	}
+}
+
+func TestOtelSinkAttributeTypes(t *testing.T) {
+	rec := &recorder{}
+	s := NewWithLogger(rec, logger.LevelTrace)
+	l := logger.New(logger.WithTransport(logger.NewSyncTransport(s)))
+	l.Info("typed",
+		logger.String("user", "alice"), logger.Int("n", 3),
+		logger.Bool("ok", true), logger.Float("ratio", 1.5),
+		logger.Err(errors.New("boom")))
+
+	if len(rec.recs) != 1 {
+		t.Fatalf("got %d records, want 1", len(rec.recs))
+	}
+	got := map[string]attribute.Value{}
+	rec.recs[0].WalkAttributes(func(kv attribute.KeyValue) bool {
+		got[string(kv.Key)] = kv.Value
+		return true
+	})
+	want := map[string]attribute.Value{
+		"user":  attribute.StringValue("alice"),
+		"n":     attribute.Int64Value(3),
+		"ok":    attribute.BoolValue(true),
+		"ratio": attribute.Float64Value(1.5),
+		"error": attribute.StringValue("boom"),
+	}
+	for k, w := range want {
+		if g, ok := got[k]; !ok || g != w {
+			t.Errorf("%s = %v (%v), want %v (%v)", k, g.Emit(), g.Type(), w.Emit(), w.Type())
+		}
+	}
+	if b := rec.recs[0].Body(); b.Type() != attribute.STRING || b.AsString() != "typed" {
+		t.Errorf("body = %v", b.Emit())
 	}
 }
 
