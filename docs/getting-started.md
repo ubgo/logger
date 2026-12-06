@@ -49,6 +49,16 @@ Levels follow the OpenTelemetry `SeverityNumber` model:
 LevelTrace(1) Debug(5) Info(9) Warn(13) Error(17) Fatal(21)
 ```
 
+Read a level from configuration (an environment variable, a flag) with `ParseLevel`. It takes the band names `trace`, `debug`, `info`, `warn` (or `warning`), `error` and `fatal` in any case, or a SeverityNumber `1`..`24`. Anything else is an error wrapping `ErrUnknownLevel`, so your app picks its own fallback:
+
+```go
+lvl, err := logger.ParseLevel(os.Getenv("LOG_LEVEL"))
+if err != nil {
+	lvl = logger.LevelInfo
+}
+log := logger.New(logger.WithLevel(lvl))
+```
+
 Guard expensive work:
 
 ```go

@@ -276,15 +276,15 @@ func TestAdminParseLevelVariants(t *testing.T) {
 		"trace": LevelTrace, "DEBUG": LevelDebug, "warning": LevelWarn,
 		"fatal": LevelFatal, "17": LevelError,
 	} {
-		got, ok := parseLevel(in)
-		if !ok || got != want {
-			t.Fatalf("parseLevel(%q)=%v,%v want %v", in, got, ok, want)
+		got, err := ParseLevel(in)
+		if err != nil || got != want {
+			t.Fatalf("ParseLevel(%q)=%v,%v want %v", in, got, err, want)
 		}
 	}
-	if _, ok := parseLevel("nope"); ok {
+	if _, err := ParseLevel("nope"); err == nil {
 		t.Fatal("invalid level parsed")
 	}
-	if _, ok := parseLevel("99"); ok {
+	if _, err := ParseLevel("99"); err == nil {
 		t.Fatal("out-of-range severity parsed")
 	}
 	// handler bad input + method-not-allowed

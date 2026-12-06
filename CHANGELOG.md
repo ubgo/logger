@@ -4,6 +4,12 @@ All notable changes to this project. Format loosely follows
 [Keep a Changelog](https://keepachangelog.com/); this project uses semver
 once v1.0.0 is tagged.
 
+## [v0.1.1] — 2026-12-06
+
+### Added
+
+- **`ParseLevel(s string) (Level, error)`** and **`ErrUnknownLevel`**. Use case: an app reads its log level from configuration (`LOG_LEVEL=debug` in a container's environment, a flag, a config file) and had to keep its own copy of the name-to-level mapping, because the logger's parser was unexported; a copy drifts (one app knew `warn` but not `warning`, `trace` or a SeverityNumber). `ParseLevel` reads the band names `trace`, `debug`, `info`, `warn`/`warning`, `error`, `fatal` (case-insensitive, trimmed) or a raw SeverityNumber 1..24; anything else, the empty string included, is an error wrapping `ErrUnknownLevel` and no fallback is assumed, so the app picks its own. It reads back every name `MarshalText` writes. `LevelHandler` and `WatchConfigFile` now use it; what they accept is unchanged. Guide: README "Runtime log level" and docs/getting-started.md section 4; `ExampleParseLevel`, `TestParseLevel`.
+
 ## [v0.1.0] — 2026-05-19
 
 First tagged foundation. Zero-allocation typed hot path

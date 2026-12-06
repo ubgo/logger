@@ -1,6 +1,11 @@
 package logger
 
-import "strconv"
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+)
 
 // Level is a log severity modeled directly on the OpenTelemetry Logs
 // SeverityNumber (1..24, four sub-steps per band) so the level survives an
@@ -79,6 +84,45 @@ func (l Level) MarshalText() ([]byte, error) {
 		b[i] = c
 	}
 	return b, nil
+}
+
+// ErrUnknownLevel is the error ParseLevel wraps for text that names no
+// level.
+var ErrUnknownLevel = errors.New("logger: unknown level")
+
+// ParseLevel reads a level from configuration text: a band name (trace,
+// debug, info, warn or warning, error, fatal), case-insensitive and trimmed,
+// or a raw OTEL SeverityNumber 1..24 ("17" is LevelError). It exists so an
+// app reading a level from an environment variable, a flag or a config file
+// uses the logger's own names instead of keeping a copy of the mapping;
+// LevelHandler and WatchConfigFile read their levels with it.
+//
+// It reads every name MarshalText writes, so a band anchor (LevelInfo, ...)
+// reads back as itself; a level between anchors is written as its band
+// name, so keep its SeverityNumber when the exact step matters.
+//
+// Anything else (an empty string included) is an error wrapping
+// ErrUnknownLevel and LevelInfo is not assumed: the caller picks its own
+// fallback.
+func ParseLevel(s string) (Level, error) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "trace":
+		return LevelTrace, nil
+	case "debug":
+		return LevelDebug, nil
+	case "info":
+		return LevelInfo, nil
+	case "warn", "warning":
+		return LevelWarn, nil
+	case "error":
+		return LevelError, nil
+	case "fatal":
+		return LevelFatal, nil
+	}
+	if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil && n >= 1 && n <= 24 {
+		return Level(n), nil
+	}
+	return 0, fmt.Errorf("%w: %q", ErrUnknownLevel, s)
 }
 
 func (l Level) appendNumeric(b []byte) []byte {
