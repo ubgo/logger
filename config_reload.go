@@ -85,7 +85,7 @@ func (w *ConfigWatcher) apply() {
 	if json.Unmarshal(b, &c) != nil {
 		return // invalid JSON: keep last good config
 	}
-	if lvl, ok := parseLevel(c.Level); ok {
+	if lvl, err := ParseLevel(c.Level); err == nil {
 		w.lv.Set(lvl)
 	}
 	w.mu.Lock()

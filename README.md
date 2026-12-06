@@ -355,6 +355,15 @@ _, stopW := logger.WatchConfigFile("/etc/app/log.json", lv, 5*time.Second)
 defer stopW()
 ```
 
+All three read level names with `logger.ParseLevel` (`trace`, `debug`, `info`, `warn`/`warning`, `error`, `fatal` in any case, or a SeverityNumber `1`..`24`), which your app can use too for its own setting, so it never keeps a copy of the mapping:
+
+```go
+lvl, err := logger.ParseLevel(os.Getenv("LOG_LEVEL"))
+if err != nil { // errors.Is(err, logger.ErrUnknownLevel)
+	lvl = logger.LevelInfo // your fallback
+}
+```
+
 Self-metrics (emitted/dropped/by-level) are exposed too:
 
 ```go

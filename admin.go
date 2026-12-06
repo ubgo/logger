@@ -3,7 +3,6 @@ package logger
 import (
 	"net/http"
 	"strconv"
-	"strings"
 )
 
 // LevelHandler is an http.Handler for runtime level control without a
@@ -16,28 +15,6 @@ type LevelHandler struct{ lv *LevelVar }
 
 // NewLevelHandler exposes a *LevelVar over HTTP.
 func NewLevelHandler(lv *LevelVar) *LevelHandler { return &LevelHandler{lv: lv} }
-
-func parseLevel(s string) (Level, bool) {
-	s = strings.TrimSpace(strings.ToLower(s))
-	switch s {
-	case "trace":
-		return LevelTrace, true
-	case "debug":
-		return LevelDebug, true
-	case "info":
-		return LevelInfo, true
-	case "warn", "warning":
-		return LevelWarn, true
-	case "error":
-		return LevelError, true
-	case "fatal":
-		return LevelFatal, true
-	}
-	if n, err := strconv.Atoi(s); err == nil && n >= 1 && n <= 24 {
-		return Level(n), true
-	}
-	return 0, false
-}
 
 func (h *LevelHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
@@ -54,8 +31,8 @@ func (h *LevelHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			n, _ := r.Body.Read(buf)
 			val = string(buf[:n])
 		}
-		lvl, ok := parseLevel(val)
-		if !ok {
+		lvl, err := ParseLevel(val)
+		if err != nil {
 			http.Error(w, "bad level: "+val, http.StatusBadRequest)
 			return
 		}
